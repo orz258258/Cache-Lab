@@ -22,6 +22,52 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
+    for (int i = 0; i < N; i += 3) {
+        for (int j = 0; j < N; j += 4) {
+            int c00 = 0, c01 = 0, c02 = 0, c03 = 0;
+            int c10 = 0, c11 = 0, c12 = 0, c13 = 0;
+            int c20 = 0, c21 = 0, c22 = 0, c23 = 0;
+
+            if (N - j < 4) {
+                for (int r = i; r < N && r - i < 3; ++r) {
+                    for (int c = j; c < N && c - j < 4; ++c) {
+                        c00 = 0;
+                        for (int k = 0; k < M; ++k)
+                            c00 += A[r][k] * B[k][c];
+                        C[r][c] = c00;
+                    }
+                }
+                continue;
+            }
+
+            /* Reuse each A value across four columns and each B value
+               across three rows. Write C only after accumulating the tile. */
+            for (int k = 0; k < M; ++k) {
+                int a0 = A[i][k];
+                int a1 = N - i >= 2 ? A[i + 1][k] : 0;
+                int a2 = N - i >= 3 ? A[i + 2][k] : 0;
+                int value = B[k][j];
+                c00 += a0 * value; c10 += a1 * value; c20 += a2 * value;
+                value = B[k][j + 1];
+                c01 += a0 * value; c11 += a1 * value; c21 += a2 * value;
+                value = B[k][j + 2];
+                c02 += a0 * value; c12 += a1 * value; c22 += a2 * value;
+                value = B[k][j + 3];
+                c03 += a0 * value; c13 += a1 * value; c23 += a2 * value;
+            }
+
+            C[i][j]     = c00; C[i][j + 1]     = c01;
+            C[i][j + 2] = c02; C[i][j + 3]     = c03;
+            if (N - i >= 2) {
+                C[i + 1][j]     = c10; C[i + 1][j + 1] = c11;
+                C[i + 1][j + 2] = c12; C[i + 1][j + 3] = c13;
+            }
+            if (N - i >= 3) {
+                C[i + 2][j]     = c20; C[i + 2][j + 1] = c21;
+                C[i + 2][j + 2] = c22; C[i + 2][j + 3] = c23;
+            }
+        }
+    }
 }
 
 /*
